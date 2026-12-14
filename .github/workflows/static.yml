@@ -1,0 +1,37 @@
+name: Publish Alice Garden
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/static.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Verify and extract the public website
+        run: |
+          curl --fail --location --retry 3 --output site.zip https://github.com/ringhyacinth/alice-garden/releases/download/website-v3/Alice_Garden_Website_V3.zip
+          echo 'a0a37460e892a756a7f530ca4e02158520445382586780e08e4d64fd55f799db  site.zip' | sha256sum --check -
+          unzip -q site.zip -d public
+          test -s public/index.html
+          test -s public/Room360.html
+          test -s public/video/Alice_Garden.mp4
+          test "$(find public -type f | wc -l)" -eq 24
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
