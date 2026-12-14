@@ -29,9 +29,11 @@ jobs:
           test -s public/Room360.html
           test -s public/video/Alice_Garden.mp4
           test "$(find public -type f | wc -l)" -eq 24
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: public
+      - name: Wait for artifact indexing
+        run: sleep 12
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
