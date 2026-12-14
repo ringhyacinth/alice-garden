@@ -29,6 +29,40 @@ jobs:
           test -s public/Room360.html
           test -s public/video/Alice_Garden.mp4
           test "$(find public -type f | wc -l)" -eq 24
+      - name: Show the short introduction and full 360 walkthrough side by side
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path("public/index.html")
+          html = page.read_text(encoding="utf-8")
+          start = html.index('<div class="actions">')
+          end = html.index('</div>', start) + len('</div>')
+          html = html[:start] + """<div class="actions">
+            <a class="gold" href="#watch" data-ch="0"><svg aria-hidden="true"><use href="#play"/></svg>Watch the intro<span>2:47</span></a>
+            <a class="gold panorama" href="https://ringhyacinth.github.io/alice-garden-360/" target="_blank" rel="noopener" aria-label="Watch the full 16-minute walkthrough in 360 degrees, opens in a new tab"><svg aria-hidden="true"><use href="#orbit"/></svg>Watch in 360°<span>16 min</span></a>
+           </div>""" + html[end:]
+          html = html.replace('href="#watch">Film<', 'href="#watch">Intro<').replace('>The film<', '>The short introduction<')
+          html = html.replace('Open film ↗', 'Open intro ↗')
+          html = html.replace('href="garden.css"', 'href="garden.css?v=4"')
+          page.write_text(html, encoding="utf-8")
+          with Path("public/garden.css").open("a", encoding="utf-8") as css:
+              css.write("""
+          .actions{gap:12px;flex-wrap:nowrap}
+          .actions .gold{white-space:nowrap;padding:13px 20px;gap:9px;border:1px solid var(--gold)}
+          .actions span{font-size:12px;font-weight:500;opacity:.85;border-left:1px solid #38214155;padding-left:10px;font-variant-numeric:tabular-nums}
+          .actions .panorama{color:var(--paper);background:#241931e8;backdrop-filter:blur(10px)}
+          .actions .panorama svg{width:20px;height:20px;color:var(--gold)}
+          .actions .panorama span{color:var(--gold);border-color:#f5cf8e66}
+          .actions .panorama:hover,.actions .panorama:focus-visible{background:#49335c}
+          @media(min-width:681px) and (max-width:960px){.hero-content{padding-bottom:84px}}
+          @media(max-width:540px){
+           .actions{width:100%;gap:9px}
+           .actions .gold{flex:1 1 0;display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:6px;row-gap:1px;border-radius:19px;font-size:clamp(12px,3.55vw,15px);padding:10px 2px}
+           .actions .gold svg{width:15px;height:15px}
+           .actions span{grid-column:1/-1;border:0;padding:0;font-size:11px}
+          }
+          """)
+          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
